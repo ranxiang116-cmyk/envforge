@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ranxiang116-cmyk.github.io/envforge/sitemap.xml

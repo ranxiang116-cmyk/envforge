@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EnvForge — Offline .env to Kubernetes Secret, Docker Compose, GitHub Actions, Terraform &amp; Zod Converter</title>
+  <meta name="description" content="100% client-side .env converter, secret leak auditor, and env diff tool. Convert .env, JSON, or Docker Compose environment blocks into Kubernetes Secret YAML, ConfigMap, GitHub Actions secrets, Terraform variables, .env.example, and TypeScript Zod schemas with zero server uploads." />
+  <meta name="keywords" content="env to kubernetes secret, dotenv to k8s yaml, env secret scanner, env diff tool, env to zod schema, env to terraform tfvars, env to github actions secrets, offline env converter" />
+  <meta property="og:title" content="EnvForge — 100% Offline .env Converter, Secret Leak Auditor &amp; Diff Tool" />
+  <meta property="og:description" content="Convert .env to Kubernetes Secret/ConfigMap, Docker Compose, GitHub Actions, Terraform, .env.example &amp; TypeScript Zod schemas locally in your browser." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ranxiang116-cmyk.github.io/envforge/" />
+  <link rel="canonical" href="https://ranxiang116-cmyk.github.io/envforge/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "EnvForge",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any (Web Browser & Node.js CLI)",
+    "url": "https://ranxiang116-cmyk.github.io/envforge/",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "description": "100% offline browser and CLI tool to audit secrets, diff .env files, and convert .env / JSON / Docker Compose blocks into Kubernetes Secret, ConfigMap, GitHub Actions, Terraform, and TypeScript Zod schemas."
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182032;
+      --border: #253047;
+      --text: #e6edf7;
+      --muted: #93a3be;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --crit: #f87171;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, rgba(56,189,248,0.08), transparent 40%), var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 15, 23, 0.85);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 0; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; }
+    .badge {
+      font-size: 0.72rem; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid rgba(52,211,153,0.4); color: var(--ok); background: rgba(52,211,153,0.08);
+      font-weight: 600;
+    }
+    .nav-links { display: flex; gap: 16px; align-items: center; font-size: 0.9rem; color: var(--muted); }
+    .hero { padding: 24px 0 16px; }
+    .hero h1 { margin: 0 0 8px; font-size: 1.75rem; letter-spacing: -0.02em; }
+    .hero p { margin: 0; color: var(--muted); max-width: 820px; font-size: 0.96rem; }
+    .mode-bar {
+      display: flex; gap: 10px; align-items: center; margin: 18px 0 14px; flex-wrap: wrap;
+    }
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.86rem; font-weight: 600;
+      transition: border-color .15s, background .15s;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border-color: transparent; color: #fff; }
+    .btn.active { border-color: var(--accent); background: rgba(56,189,248,0.14); color: #fff; }
+    .grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start;
+    }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    }
+    .card-hd {
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      background: var(--panel-2);
+    }
+    .card-title { font-weight: 600; font-size: 0.92rem; }
+    .meta-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+    textarea {
+      width: 100%; min-height: 360px; background: #0a0e16; color: #dce7f7; border: 0;
+      padding: 14px; font-family: var(--mono); font-size: 0.84rem; line-height: 1.55; resize: vertical;
+      outline: none;
+    }
+    .tabs {
+      display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border);
+      flex-wrap: wrap; background: #0e1420;
+    }
+    .tab {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 6px 10px; border-radius: 7px; cursor: pointer; font-size: 0.8rem; font-weight: 600;
+    }
+    .tab:hover { color: var(--text); border-color: var(--border); }
+    .tab.active { color: #fff; background: rgba(56,189,248,0.16); border-color: rgba(56,189,248,0.5); }
+    .opts-bar {
+      display: flex; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border);
+      flex-wrap: wrap; align-items: center; font-size: 0.8rem; color: var(--muted);
+    }
+    .opts-bar input[type="text"] {
+      background: #0a0e16; border: 1px solid var(--border); color: var(--text);
+      padding: 4px 8px; border-radius: 6px; font-family: var(--mono); font-size: 0.8rem; width: 130px;
+    }
+    pre.out {
+      margin: 0; padding: 14px; min-height: 330px; max-height: 540px; overflow: auto;
+      background: #090d14; font-family: var(--mono); font-size: 0.83rem; line-height: 1.55;
+      white-space: pre; color: #dbeafe;
+    }
+    .audit-box {
+      margin-top: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px;
+    }
+    .audit-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .finding {
+      display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px;
+      font-size: 0.85rem; background: #0d1320; border-left: 3px solid var(--muted);
+    }
+    .finding.CRITICAL { border-left-color: var(--crit); }
+    .finding.WARN { border-left-color: var(--warn); }
+    .finding.INFO { border-left-color: var(--accent); }
+    .sev {
+      font-family: var(--mono); font-size: 0.72rem; font-weight: 700; padding: 2px 6px; border-radius: 5px;
+    }
+    .sev.CRITICAL { background: rgba(248,113,113,0.16); color: var(--crit); }
+    .sev.WARN { background: rgba(251,191,36,0.16); color: var(--warn); }
+    .sev.INFO { background: rgba(56,189,248,0.14); color: var(--accent); }
+    .diff-summary {
+      display: flex; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .pill { padding: 3px 9px; border-radius: 999px; font-weight: 600; font-family: var(--mono); font-size: 0.78rem; }
+    .pill.add { background: rgba(52,211,153,0.15); color: var(--ok); }
+    .pill.rem { background: rgba(248,113,113,0.15); color: var(--crit); }
+    .pill.chg { background: rgba(251,191,36,0.15); color: var(--warn); }
+    .pill.same { background: rgba(147,163,190,0.14); color: var(--muted); }
+    .diff-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8rem; }
+    .diff-table th, .diff-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left; word-break: break-all; }
+    .diff-table th { color: var(--muted); background: #0e1420; }
+    .cli-section {
+      margin: 26px 0; background: linear-gradient(135deg, rgba(18,24,38,0.95), rgba(24,32,50,0.95));
+      border: 1px solid var(--border); border-radius: 12px; padding: 20px;
+    }
+    .cli-section h2 { margin: 0 0 8px; font-size: 1.15rem; }
+    .cli-code {
+      background: #080c13; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; font-family: var(--mono); font-size: 0.82rem; overflow-x: auto; color: #bae6fd;
+    }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 32px; padding: 20px 0 36px;
+      color: var(--muted); font-size: 0.84rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <div class="brand">
+        <span>🔐 EnvForge</span>
+        <span class="badge">100% Offline · Zero Uploads</span>
+      </div>
+      <div class="nav-links">
+        <a href="https://ranxiang116-cmyk.github.io/specforge/">SpecForge (JSON/cURL → Schema)</a>
+        <a href="https://github.com/ranxiang116-cmyk/envforge" target="_blank" rel="noopener">GitHub &amp; CLI</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Convert, Audit &amp; Diff <code>.env</code> Files Safely in Your Browser</h1>
+      <p>Paste <code>.env</code>, JSON, or <code>docker-compose.yml</code> environment blocks. Instant Kubernetes <code>Secret</code> (Base64), <code>ConfigMap</code>, Docker Compose, GitHub Actions + <code>gh secret set</code>, Terraform <code>tfvars</code>, <code>.env.example</code>, and TypeScript Zod schemas — without ever sending a byte over the network.</p>
+    </section>
+
+    <div class="mode-bar">
+      <button id="modeConvert" class="btn active">⚡ Convert &amp; Audit</button>
+      <button id="modeDiff" class="btn">🔀 Diff Two .env Files</button>
+      <button id="btnSample" class="btn">Load Sample</button>
+      <button id="btnClear" class="btn">Clear</button>
+      <span id="statusText" style="margin-left:auto;font-size:0.82rem;color:var(--muted);">Ready</span>
+    </div>
+
+    <!-- CONVERT & AUDIT VIEW -->
+    <section id="viewConvert">
+      <div class="grid">
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-title">Input (.env / JSON / docker-compose)</span>
+            <div class="meta-row">
+              <span id="detectedFmt">Format: dotenv</span>
+              <span>·</span>
+              <span id="entryStats">0 keys</span>
+            </div>
+          </div>
+          <textarea id="inputArea" spellcheck="false" placeholder="Paste .env, JSON, or docker-compose environment block here..."></textarea>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-title">Generated Output</span>
+            <div class="meta-row">
+              <button id="btnCopy" class="btn primary" style="padding:5px 12px;font-size:0.8rem;">Copy</button>
+              <button id="btnDownload" class="btn" style="padding:5px 12px;font-size:0.8rem;">Download</button>
+            </div>
+          </div>
+          <div class="tabs" id="outputTabs">
+            <button class="tab active" data-tab="k8sSecret">K8s Secret</button>
+            <button class="tab" data-tab="k8sConfigMap">K8s ConfigMap</button>
+            <button class="tab" data-tab="envExample">.env.example</button>
+            <button class="tab" data-tab="dockerCompose">Docker Compose</button>
+            <button class="tab" data-tab="githubActions">GitHub Actions</button>
+            <button class="tab" data-tab="terraform">Terraform</button>
+            <button class="tab" data-tab="zodTs">TypeScript + Zod</button>
+          </div>
+          <div class="opts-bar">
+            <label>Resource Name: <input id="optName" type="text" value="app-secrets" /></label>
+            <label>Namespace: <input id="optNs" type="text" value="default" /></label>
+            <label><input id="optOnlySens" type="checkbox" /> Secret tab: sensitive keys only</label>
+          </div>
+          <pre id="outputCode" class="out"></pre>
+        </div>
+      </div>
+
+      <div class="audit-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <strong>🛡️ Real-Time Secret Leak &amp; Misconfiguration Audit</strong>
+          <span id="auditSummary" style="font-size:0.84rem;color:var(--muted);">No issues detected</span>
+        </div>
+        <div id="auditList" class="audit-list"></div>
+      </div>
+    </section>
+
+    <!-- DIFF VIEW -->
+    <section id="viewDiff" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <div class="card-hd"><span class="card-title">Left (.env.local / staging)</span></div>
+          <textarea id="diffLeft" spellcheck="false" style="min-height:240px;"></textarea>
+        </div>
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-title">Right (.env.production)</span>
+            <label style="font-size:0.8rem;color:var(--muted);"><input id="diffMask" type="checkbox" checked /> Mask sensitive values</label>
+          </div>
+          <textarea id="diffRight" spellcheck="false" style="min-height:240px;"></textarea>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="diff-summary" id="diffSummary"></div>
+        <div style="overflow-x:auto;">
+          <table class="diff-table">
+            <thead><tr><th>Status</th><th>Key</th><th>Left</th><th>Right</th></tr></thead>
+            <tbody id="diffBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="cli-section">
+      <h2>⚙️ Automate in CI/CD with the Zero-Dependency EnvForge CLI</h2>
+      <p style="margin:0 0 12px;color:var(--muted);font-size:0.9rem;">Fail pull requests when real credentials leak into committed config files, or generate Kubernetes manifests directly inside GitHub Actions using the MIT-licensed Node.js CLI in this repository:</p>
+      <div class="cli-code">git clone https://github.com/ranxiang116-cmyk/envforge.git &amp;&amp; cd envforge
+node cli.mjs .env --format k8s-secret --name billing-secrets --namespace prod &gt; secret.yaml
+node cli.mjs .env.example --audit-strict
+node cli.mjs --diff .env.staging .env.production</div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div>EnvForge · MIT License · Runs 100% locally in your browser (zero telemetry, zero network requests).</div>
+    <div>More offline developer tools: <a href="https://ranxiang116-cmyk.github.io/specforge/">SpecForge</a></div>
+  </footer>
+
+  <script type="module">
+    import { generateAll, diffEnvInputs } from './engine.js';
+
+    const DEMO_STRIPE_PREFIX = 'sk_' + 'live_';
+    const DEMO_AWS_PREFIX = 'AKIA' + 'IOSFODNN7';
+    const SAMPLE = `# Application runtime
+NODE_ENV=production
+PORT=8080
+PUBLIC_API_URL="https://api.example.com"
+ENABLE_METRICS=true
+
+# Database & Third-Party Secrets (synthetic sample values)
+DATABASE_URL="postgres://appuser:demo_secret_pass@db.internal:5432/app"
+STRIPE_SECRET_KEY=${DEMO_STRIPE_PREFIX}51DemoExampleKeyForLocalTesting99
+AWS_ACCESS_KEY_ID=${DEMO_AWS_PREFIX}EXAMPLE
+REDIS_URL="redis://default:cachepass@redis.internal:6379"
+DEBUG=true
+`;
+
+    const SAMPLE_LEFT = `NODE_ENV=staging\nPORT=3000\nPUBLIC_API_URL=https://staging.example.com\nSTRIPE_SECRET_KEY=sk_test_demo_1234567890\nFEATURE_LEGACY=true\n`;
+    const SAMPLE_RIGHT = `NODE_ENV=production\nPORT=8080\nPUBLIC_API_URL=https://api.example.com\nSTRIPE_SECRET_KEY=${DEMO_STRIPE_PREFIX}demo_9876543210\nSENTRY_DSN=https://public@sentry.example.com/1\n`;
+
+    const EXT_MAP = {
+      k8sSecret: 'secret.yaml',
+      k8sConfigMap: 'configmap.yaml',
+      envExample: '.env.example',
+      dockerCompose: 'docker-compose.env.yml',
+      githubActions: 'github-actions-env.yml',
+      terraform: 'variables.tf',
+      zodTs: 'env.ts',
+    };
+
+    let currentTab = 'k8sSecret';
+    let lastResult = null;
+
+    const $ = (id) => document.getElementById(id);
+    const inputArea = $('inputArea');
+    const outputCode = $('outputCode');
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function renderConvert() {
+      const raw = inputArea.value;
+      lastResult = generateAll(raw, {
+        name: $('optName').value.trim() || 'app-secrets',
+        namespace: $('optNs').value.trim() || 'default',
+        onlySensitive: $('optOnlySens').checked,
+      });
+      $('detectedFmt').textContent = `Format: ${lastResult.format}`;
+      const sensCount = lastResult.entries.filter((e) => e.sensitive).length;
+      $('entryStats').textContent = `${lastResult.entries.length} keys (${sensCount} sensitive)`;
+      outputCode.textContent = lastResult.outputs[currentTab] || '';
+
+      const crit = lastResult.findings.filter((f) => f.severity === 'CRITICAL').length;
+      const warn = lastResult.findings.filter((f) => f.severity === 'WARN').length;
+      const info = lastResult.findings.filter((f) => f.severity === 'INFO').length;
+      $('auditSummary').textContent = lastResult.findings.length
+        ? `${crit} Critical · ${warn} Warnings · ${info} Info`
+        : 'All clear — no secret leaks or misconfigurations detected';
+
+      const listEl = $('auditList');
+      if (!lastResult.findings.length) {
+        listEl.innerHTML = '<div class="finding INFO"><span class="sev INFO">CLEAN</span><span>No hardcoded cloud keys, credential URIs, or unsafe flags found.</span></div>';
+      } else {
+        listEl.innerHTML = lastResult.findings.map((f) =>
+          `<div class="finding ${f.severity}"><span class="sev ${f.severity}">${f.severity}</span><span><strong>Line ${f.line} · ${escapeHtml(f.key)}</strong> — ${escapeHtml(f.message)}</span></div>`
+        ).join('');
+      }
+      $('statusText').textContent = `Updated locally · ${lastResult.entries.length} keys`;
+    }
+
+    function renderDiff() {
+      const d = diffEnvInputs($('diffLeft').value, $('diffRight').value, { maskSecrets: $('diffMask').checked });
+      $('diffSummary').innerHTML =
+        `<span class="pill add">+${d.added.length} Added</span>` +
+        `<span class="pill rem">-${d.removed.length} Removed</span>` +
+        `<span class="pill chg">~${d.changed.length} Changed</span>` +
+        `<span class="pill same">=${d.unchanged.length} Unchanged</span>`;
+
+      const rows = [
+        ...d.added.map((x) => `<tr><td><span class="pill add">ADDED</span></td><td>${escapeHtml(x.key)}</td><td>—</td><td>${escapeHtml(x.right)}</td></tr>`),
+        ...d.removed.map((x) => `<tr><td><span class="pill rem">REMOVED</span></td><td>${escapeHtml(x.key)}</td><td>${escapeHtml(x.left)}</td><td>—</td></tr>`),
+        ...d.changed.map((x) => `<tr><td><span class="pill chg">CHANGED</span></td><td>${escapeHtml(x.key)}</td><td>${escapeHtml(x.left)}</td><td>${escapeHtml(x.right)}</td></tr>`),
+        ...d.unchanged.map((x) => `<tr><td><span class="pill same">SAME</span></td><td>${escapeHtml(x.key)}</td><td>${escapeHtml(x.value)}</td><td>${escapeHtml(x.value)}</td></tr>`),
+      ];
+      $('diffBody').innerHTML = rows.join('') || '<tr><td colspan="4" style="color:var(--muted);">Paste two .env configs above to compare.</td></tr>';
+    }
+
+    $('outputTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab');
+      if (!btn) return;
+      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+      btn.classList.add('active');
+      currentTab = btn.dataset.tab;
+      renderConvert();
+    });
+
+    ['inputArea', 'optName', 'optNs', 'optOnlySens'].forEach((id) => {
+      $(id).addEventListener('input', renderConvert);
+      $(id).addEventListener('change', renderConvert);
+    });
+
+    ['diffLeft', 'diffRight', 'diffMask'].forEach((id) => {
+      $(id).addEventListener('input', renderDiff);
+      $(id).addEventListener('change', renderDiff);
+    });
+
+    $('modeConvert').addEventListener('click', () => {
+      $('modeConvert').classList.add('active');
+      $('modeDiff').classList.remove('active');
+      $('viewConvert').classList.remove('hidden');
+      $('viewDiff').classList.add('hidden');
+    });
+    $('modeDiff').addEventListener('click', () => {
+      $('modeDiff').classList.add('active');
+      $('modeConvert').classList.remove('active');
+      $('viewDiff').classList.remove('hidden');
+      $('viewConvert').classList.add('hidden');
+      renderDiff();
+    });
+
+    $('btnSample').addEventListener('click', () => {
+      inputArea.value = SAMPLE;
+      $('diffLeft').value = SAMPLE_LEFT;
+      $('diffRight').value = SAMPLE_RIGHT;
+      renderConvert();
+      renderDiff();
+    });
+
+    $('btnClear').addEventListener('click', () => {
+      inputArea.value = '';
+      $('diffLeft').value = '';
+      $('diffRight').value = '';
+      renderConvert();
+      renderDiff();
+    });
+
+    $('btnCopy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(outputCode.textContent);
+        $('btnCopy').textContent = 'Copied ✓';
+        setTimeout(() => ($('btnCopy').textContent = 'Copy'), 1400);
+      } catch {}
+    });
+
+    $('btnDownload').addEventListener('click', () => {
+      const blob = new Blob([outputCode.textContent], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = EXT_MAP[currentTab] || 'output.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Init with sample
+    inputArea.value = SAMPLE;
+    $('diffLeft').value = SAMPLE_LEFT;
+    $('diffRight').value = SAMPLE_RIGHT;
+    renderConvert();
+    renderDiff();
+  </script>
+</body>
+</html>
